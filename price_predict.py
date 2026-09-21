@@ -9,10 +9,8 @@ year = np.concatenate(
      axis=1
  )
 
-
-
-print(year)
-print(price)
+#print(year)
+#print(price)
 
 def method_one(year, price):
     # 解析解
@@ -20,47 +18,67 @@ def method_one(year, price):
     theta_pricision = np.linalg.inv(year.T.dot(year)).dot(year.T).dot(price)
     return theta_pricision
 
-def method_two(year, price):
-    # 梯度下降法    
-    loss=(year.dot(theta)-price)
-    theta=theta-loss
-    return  
+def method_two(year, price,theta):
+    # 梯度下降法   
+    # 初始化参数
+    lamda = 0.0001
+    price = price.reshape(-1,1)
+    theta=theta-lamda*2/year.shape[0]*(year.T.dot(year).dot(theta)-year.T.dot(price))
+    return  theta
 
 
-def plot_results(theta_one, theta_two):
-    """左图画方法一，右图画方法二。"""
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-
-    # year 的第 0 列是 1，第 1 列才是原始年份。
+def plot_method_one(theta):
+    """只画方法一的结果。"""
+    prediction = year @ theta
     x = year[:, 1]
-    x_line = np.linspace(x.min(), x.max(), 200)
-    x_line_with_one = np.column_stack(
-        [np.ones(x_line.shape[0]), x_line]
-    )
 
-    # 每一行都在计算 theta.T @ [1, x]。
-    y_line_one = x_line_with_one @ theta_one
-    y_line_two = x_line_with_one @ theta_two
-
-    axes[0].scatter(x, price, color="blue", label="data")
-    axes[0].plot(x_line, y_line_one, color="red", label="method one")
-    axes[0].set_title("Method One")
-
-    axes[1].scatter(x, price, color="blue", label="data")
-    axes[1].plot(x_line, y_line_two, color="green", label="method two")
-    axes[1].set_title("Method Two")
-
-    for ax in axes:
-        ax.set_xlabel("year")
-        ax.set_ylabel("price")
-        ax.legend()
-        ax.grid(alpha=0.3)
-
-    plt.tight_layout()
+    plt.figure(figsize=(7, 5))
+    plt.scatter(x, price, color="blue", label="data")
+    plt.plot(x, prediction, color="red", label="method one")
+    plt.xlabel("year")
+    plt.ylabel("price")
+    plt.title("Method One")
+    plt.grid(alpha=0.3)
+    plt.legend()
     plt.show()
 
 
-# 等你实现好 method_two() 后，再用下面三行调用：
-theta_one = method_one()
-# theta_two = method_two()
-plot_results(theta_one, theta_two)
+def plot_method_two(theta_history):
+    """在同一张图中画出方法二不同迭代时的拟合直线。
+
+    theta_history 中的每一项都是 (iteration, theta)。
+    """
+    x = year[:, 1]
+    colors = plt.cm.viridis(np.linspace(0, 1, len(theta_history)))
+
+    plt.figure(figsize=(8, 5))
+    plt.scatter(x, price, color="black", label="data")
+
+    for (iteration, theta), color in zip(theta_history, colors):
+        # theta 可能是 (2, 1)，展平后便于画图。
+        prediction = (year @ theta).ravel()
+        plt.plot(x, prediction, color=color, label=f"iteration {iteration}")
+
+    plt.xlabel("year")
+    plt.ylabel("price")
+    plt.title("Method Two: theta update")
+    plt.grid(alpha=0.3)
+    plt.legend()
+    plt.show()
+
+
+# 现在只运行方法一，方便先检查方法一是否正确。
+theta_one = method_one(year, price)
+plot_method_one(theta_one)
+
+# 方法二的迭代过程：只保存部分快照，最后一次性画在同一张图中。
+theta_two = np.zeros((year.shape[1], 1))
+theta_history = [(0, theta_two.copy())]
+
+for i in range(1000):
+    theta_two = method_two(year, price, theta_two)
+    iteration = i + 1
+    if iteration % 100 == 0:
+        theta_history.append((iteration, theta_two.copy()))
+
+plot_method_two(theta_history)
