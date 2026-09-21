@@ -135,7 +135,8 @@ theta_one = method_one(year, price)
 plot_method_one(theta_one)
 print("解析解预测2014年的房价", np.array([1,2014]).dot(theta_one))
 # 方法二的迭代过程：保存每一次迭代，供动画逐帧更新。
-theta_two = theta_one+np.array([[0.1],[0.1]])
+#theta_two = theta_one+np.array([[0.1],[0.1]])
+theta_two = np.zeros((2, 1))
 theta_history = [theta_two.copy()]
 loss_history = [float(np.mean((year @ theta_two - price) ** 2))]
 
